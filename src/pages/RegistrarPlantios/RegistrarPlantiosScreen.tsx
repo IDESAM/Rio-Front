@@ -103,6 +103,7 @@ export default function RegistrarPlantioScreen() {
         key={indexAtual} // força rerender limpo do form
         certificado={dadosDoPlantio[indexAtual]}
         onVerificacaoFinalizada={(ok) => setVerificacaoLiberada(ok)}
+        onPularCertificado={handleProximo}
       />
 
       <h1 className="text-2xl font-bold mb-6 text-center">

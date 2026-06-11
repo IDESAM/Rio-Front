@@ -5,9 +5,10 @@ interface Props {
     errorCertificado: string | null;
     certificadoJaCriado: boolean;
     onResetErro?: () => void;
+    onPularCertificado?: () => void;
 }
 
-export default function StatusDoPlantio({ certificadoCriado, errorCertificado, certificadoJaCriado, onResetErro }: Props) {
+export default function StatusDoPlantio({ certificadoCriado, errorCertificado, certificadoJaCriado, onResetErro, onPularCertificado }: Props) {
     return (
         <div>
             {certificadoCriado && !errorCertificado && !certificadoJaCriado && (
@@ -21,11 +22,18 @@ export default function StatusDoPlantio({ certificadoCriado, errorCertificado, c
             {errorCertificado && (
                 <div className="text-red-500 mt-2">
                     ❌ Erro ao cadastrar certificado: {errorCertificado}
-                    {onResetErro && (
-                        <button onClick={onResetErro} className="ml-2 underline text-sm text-blue-600">
-                            Tentar novamente
-                        </button>
-                    )}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        {onResetErro && (
+                            <button onClick={onResetErro} className="rounded bg-blue-600 px-3 py-1 text-sm text-white">
+                                Tentar novamente
+                            </button>
+                        )}
+                        {onPularCertificado && (
+                            <button onClick={onPularCertificado} className="rounded bg-gray-600 px-3 py-1 text-sm text-white">
+                                Pular certificado
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
         </div>
