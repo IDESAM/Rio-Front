@@ -1,30 +1,21 @@
 import { useState } from "react";
 import { ICliente } from "../../interfaces/cliente.interface";
 import type { ICertificado } from "../../interfaces/certificado.interface";
+import { normalizarNomeCliente } from "../../utils/funcoes";
 import CardCliente from "../Cards/CardCliente/CardCliente";
 import styles from "./SectionClientes.module.scss";
 
 interface ClienteComAno extends ICliente {
     ano: number;
-    codigoCertificado?: string;
 }
 
 interface Props {
     clientes: ICliente[];
     certificados: ICertificado[];
-    selecionaCliente?: (codigoCertificado: string) => void;
+    selecionaCliente?: (nomeCliente: string) => void;
 }
 
 const CLIENTES_POR_PAGINA = 9;
-
-function normalizarNome(nome: string) {
-    return nome
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/\(.*?\)/g, "")
-        .replace(/[^A-Z]/gi, "")
-        .toUpperCase();
-}
 
 function certificadoMaisRecente(certificados: ICertificado[]) {
     return [...certificados]
@@ -38,7 +29,7 @@ export default function SectionClientes({ clientes, certificados, selecionaClien
     const certificadosPorCliente = new Map<string, ICertificado[]>();
 
     for (const cliente of clientes) {
-        const nomeNorm = normalizarNome(cliente.nome);
+        const nomeNorm = normalizarNomeCliente(cliente.nome);
         if (!nomeParaGrupo.has(nomeNorm)) nomeParaGrupo.set(nomeNorm, []);
         nomeParaGrupo.get(nomeNorm)!.push(cliente);
     }
@@ -61,7 +52,6 @@ export default function SectionClientes({ clientes, certificados, selecionaClien
         return {
             ...escolhido,
             ano: certificadoRecente?.ano || 0,
-            codigoCertificado: certificadoRecente?.codigo,
         };
     });
 
@@ -77,11 +67,7 @@ export default function SectionClientes({ clientes, certificados, selecionaClien
                 {clientesPagina.map((cliente) => (
                     <div
                         key={cliente.id}
-                        onClick={() => {
-                            if (cliente.codigoCertificado) {
-                                selecionaCliente?.(cliente.codigoCertificado);
-                            }
-                        }}
+                        onClick={() => selecionaCliente?.(cliente.nome)}
                     >
                         <CardCliente cliente={cliente} />
                     </div>

@@ -6,9 +6,10 @@ import { ISAF, IImagemSaf } from '../interfaces/SAF.interface';
 import { MapaSAFs } from '../components/MapaSAFs/MapaSAFs';
 import SectionClientes from '../components/SectionClientes/SectionClientes';
 import SomaDeDados from '../components/SomaDeDados/SomaDeDados';
-import SectionDetalhesCliente from '../components/SectionDetalhesCliente/SectionDetalhesCliente';
+import SectionDetalhesCliente, { type FiltroDetalhesCliente } from '../components/SectionDetalhesCliente/SectionDetalhesCliente';
 import imagemIdesam from '../assets/img/CO2.png';
 import InfoSafMapa from '../components/InfoSafMapa/InfoSafMapa';
+import { normalizarNomeCliente } from '../utils/funcoes';
 import {
     calcularTotaisCertificadoSafs,
     certificadoSafParaSafMapa,
@@ -20,18 +21,41 @@ import {
 export default function Mapa() {
     const { certificados, loadingCertificados } = useCertificados();
     const [codigoCertificado, setCodigoCertificado] = useState('');
+    const [nomeClienteSelecionado, setNomeClienteSelecionado] = useState('');
     const [imagens, setImagens] = useState<IImagemSaf[]>([]); // mantém url+ano
     const [selectedSaf, setSelectedSaf] = useState<ISAF>();
 
     const codigoCertificadoUpper = normalizarCodigoCertificado(codigoCertificado);
+    const nomeClienteSelecionadoNormalizado = normalizarNomeCliente(nomeClienteSelecionado);
+
+    const filtroDetalhes = useMemo<FiltroDetalhesCliente | null>(() => {
+        if (codigoCertificadoUpper) {
+            return { tipo: 'codigo', valor: codigoCertificadoUpper };
+        }
+
+        if (nomeClienteSelecionadoNormalizado) {
+            return { tipo: 'cliente', valor: nomeClienteSelecionado };
+        }
+
+        return null;
+    }, [codigoCertificadoUpper, nomeClienteSelecionado, nomeClienteSelecionadoNormalizado]);
 
     const certificadosFiltrados = useMemo(() => {
-        if (!codigoCertificadoUpper) return certificados;
+        if (!filtroDetalhes) return certificados;
+
+        if (filtroDetalhes.tipo === 'cliente') {
+            return certificados.filter(
+                (certificado) =>
+                    normalizarNomeCliente(certificado.cliente?.nome ?? '') ===
+                    nomeClienteSelecionadoNormalizado
+            );
+        }
+
         return certificados.filter(
             (certificado) =>
                 normalizarCodigoCertificado(certificado.codigo) === codigoCertificadoUpper
         );
-    }, [certificados, codigoCertificadoUpper]);
+    }, [certificados, codigoCertificadoUpper, filtroDetalhes, nomeClienteSelecionadoNormalizado]);
 
     const clientes = useMemo<ICliente[]>(() => {
         const clientesPorId = new Map<string, ICliente>();
@@ -83,6 +107,27 @@ export default function Mapa() {
         setSelectedSaf(saf);
     };
 
+    const limparFiltros = () => {
+        setCodigoCertificado('');
+        setNomeClienteSelecionado('');
+        setImagens([]);
+        setSelectedSaf(undefined);
+    };
+
+    const alterarCodigoCertificado = (codigo: string) => {
+        setCodigoCertificado(codigo);
+        setNomeClienteSelecionado('');
+        setImagens([]);
+        setSelectedSaf(undefined);
+    };
+
+    const selecionarCliente = (nomeCliente: string) => {
+        setNomeClienteSelecionado(nomeCliente);
+        setCodigoCertificado('');
+        setImagens([]);
+        setSelectedSaf(undefined);
+    };
+
     // ---- AGRUPA POR ANO (ordem desc; "Sem ano" por último) ----
     const imagensPorAno = useMemo(() => {
         const map = new Map<string, IImagemSaf[]>();
@@ -111,12 +156,12 @@ export default function Mapa() {
                     type="text"
                     placeholder="Insira o código informado no seu certificado"
                     value={codigoCertificado}
-                    onChange={(e) => setCodigoCertificado(e.target.value)}
+                    onChange={(e) => alterarCodigoCertificado(e.target.value)}
                     className={styles.input}
                 />
-                {codigoCertificado && (
+                {(codigoCertificado || nomeClienteSelecionado) && (
                     <button
-                        onClick={() => setCodigoCertificado('')}
+                        onClick={limparFiltros}
                         className={styles.btn}
                     >
                         Limpar
@@ -129,9 +174,9 @@ export default function Mapa() {
                 <div className="w-full md:w-[30%]">
                     <img src={imagemIdesam} alt="" style={{ justifySelf: 'center' }} />
 
-                    {codigoCertificado ? (
+                    {filtroDetalhes ? (
                         <SectionDetalhesCliente
-                            id={codigoCertificado}
+                            filtro={filtroDetalhes}
                             certificados={certificados}
                         />
                     ) : (
@@ -144,7 +189,7 @@ export default function Mapa() {
                                 <SectionClientes
                                     clientes={clientes}
                                     certificados={certificados}
-                                    selecionaCliente={setCodigoCertificado}
+                                    selecionaCliente={selecionarCliente}
                                 />
                             )}
                         </>

@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import CardCliente from "../Cards/CardCliente/CardCliente";
 import SomaDeDados from "../SomaDeDados/SomaDeDados";
 import ExibirImagem from "../ExibirImagem/ExibirImagem";
 import type { ICliente } from "../../interfaces/cliente.interface";
 import type { ICertificado } from "../../interfaces/certificado.interface";
 import type { IImagemSaf } from "../../interfaces/SAF.interface";
+import { normalizarNomeCliente } from "../../utils/funcoes";
 import {
     calcularTotaisCertificadoSafs,
     extrairSafsDoCertificado,
@@ -18,8 +19,12 @@ import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 
+export type FiltroDetalhesCliente =
+    | { tipo: "codigo"; valor: string }
+    | { tipo: "cliente"; valor: string };
+
 interface Props {
-    id: string;
+    filtro: FiltroDetalhesCliente;
     certificados: ICertificado[];
 }
 
@@ -35,19 +40,36 @@ const uniqByUrl = (arr: IImagemSaf[]): IImagemSaf[] => {
     return out;
 };
 
-export default function SectionDetalhesCliente({ id, certificados }: Props) {
-    const [anoSelecionado, setAnoSelecionado] = useState<number | "TODOS">("TODOS");
-    const codigoCertificado = normalizarCodigoCertificado(id);
+function certificadoAtendeFiltro(certificado: ICertificado, filtro: FiltroDetalhesCliente) {
+    const valor = filtro.valor.trim();
+    if (!valor) return false;
 
-    const certificadosDoCodigo = useMemo(() => {
-        if (!codigoCertificado) return [];
-        return certificados.filter(
-            (certificado) => normalizarCodigoCertificado(certificado.codigo) === codigoCertificado
+    if (filtro.tipo === "codigo") {
+        return (
+            normalizarCodigoCertificado(certificado.codigo) ===
+            normalizarCodigoCertificado(valor)
         );
-    }, [certificados, codigoCertificado]);
+    }
+
+    return (
+        normalizarNomeCliente(certificado.cliente?.nome ?? "") ===
+        normalizarNomeCliente(valor)
+    );
+}
+
+export default function SectionDetalhesCliente({ filtro, certificados }: Props) {
+    const [anoSelecionado, setAnoSelecionado] = useState<number | "TODOS">("TODOS");
+
+    useEffect(() => {
+        setAnoSelecionado("TODOS");
+    }, [filtro.tipo, filtro.valor]);
+
+    const certificadosSelecionados = useMemo(() => {
+        return certificados.filter((certificado) => certificadoAtendeFiltro(certificado, filtro));
+    }, [certificados, filtro]);
 
     const clienteComImagem: ICliente | null = useMemo(() => {
-        const clientesDoCertificado = certificadosDoCodigo
+        const clientesDoCertificado = certificadosSelecionados
             .map((certificado) => certificado.cliente)
             .filter((cliente): cliente is ICliente => Boolean(cliente?.id && cliente.nome));
 
@@ -58,19 +80,19 @@ export default function SectionDetalhesCliente({ id, certificados }: Props) {
                 (cliente) => cliente.imagem && cliente.imagem.trim() !== ""
             ) ?? clientesDoCertificado[0]
         );
-    }, [certificadosDoCodigo]);
+    }, [certificadosSelecionados]);
 
     const anosDisponiveis = useMemo(() => {
-        const anos = certificadosDoCodigo
+        const anos = certificadosSelecionados
             .map((certificado) => certificado.ano)
             .filter((ano): ano is number => typeof ano === "number" && Number.isFinite(ano));
         return Array.from(new Set(anos)).sort((a, b) => b - a);
-    }, [certificadosDoCodigo]);
+    }, [certificadosSelecionados]);
 
     const certificadosFiltrados = useMemo(() => {
-        if (anoSelecionado === "TODOS") return certificadosDoCodigo;
-        return certificadosDoCodigo.filter((certificado) => certificado.ano === anoSelecionado);
-    }, [certificadosDoCodigo, anoSelecionado]);
+        if (anoSelecionado === "TODOS") return certificadosSelecionados;
+        return certificadosSelecionados.filter((certificado) => certificado.ano === anoSelecionado);
+    }, [certificadosSelecionados, anoSelecionado]);
 
     const certificadoSafs = useMemo(
         () => certificadosFiltrados.flatMap((certificado) => extrairSafsDoCertificado(certificado)),
@@ -110,7 +132,7 @@ export default function SectionDetalhesCliente({ id, certificados }: Props) {
     );
 
     if (!clienteComImagem) {
-        return <p>Certificado não encontrado.</p>;
+        return <p>{filtro.tipo === "codigo" ? "Certificado não encontrado." : "Cliente não encontrado."}</p>;
     }
 
     return (
@@ -172,7 +194,7 @@ export default function SectionDetalhesCliente({ id, certificados }: Props) {
             ) : (
                 <p className="text-sm text-gray-500">
                     {anoSelecionado === "TODOS"
-                        ? "Nenhuma imagem encontrada para este certificado."
+                        ? `Nenhuma imagem encontrada para este ${filtro.tipo === "codigo" ? "certificado" : "cliente"}.`
                         : "Nenhuma imagem encontrada para o ano selecionado."}
                 </p>
             )}

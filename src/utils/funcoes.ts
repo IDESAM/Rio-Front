@@ -11,3 +11,11 @@ export function removerEntreParenteses(texto: string): string {
   // remove tudo que estiver entre parênteses (inclusive os parênteses)
   return texto.replace(/\s*\([^)]*\)/g, "").trim();
 }
+
+export function normalizarNomeCliente(nome: string): string {
+  return removerEntreParenteses(nome)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Z0-9]/gi, "")
+    .toUpperCase();
+}
