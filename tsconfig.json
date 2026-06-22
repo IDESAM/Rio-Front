@@ -14,7 +14,7 @@
     /* JSX Support */
     "jsx": "react-jsx",
     /* Resolução de Módulos */
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
