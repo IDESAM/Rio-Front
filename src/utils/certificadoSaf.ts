@@ -1,5 +1,24 @@
 import type { ICertificado } from "../interfaces/certificado.interface";
+import type { ICliente } from "../interfaces/cliente.interface";
 import type { IImagemSaf, ISAF } from "../interfaces/SAF.interface";
+import { normalizarNomeCliente } from "./funcoes";
+
+type ClienteMapaLike = {
+    id?: number | string | null;
+    nome?: string | null;
+    imagem?: string | null;
+    createdAt?: string;
+    updatedAt?: string;
+};
+
+const VALORES_SEM_DADO_NORMALIZADOS = new Set([
+    "SEM",
+    "SEMSAF",
+    "SEMCOMUNIDADE",
+    "SEMPROPRIETARIO",
+    "SEMPRODUTOR",
+    "SEMRESPONSAVEL",
+]);
 
 export type CertificadoSafLike = {
     id?: string;
@@ -37,31 +56,84 @@ type CertificadoComDistribuicoes = ICertificado & {
     proprietario?: CertificadoSafLike["proprietario"];
 };
 
+export function isValorSemDado(valor: string | null | undefined) {
+    const valorNormalizado = normalizarNomeCliente(valor ?? "");
+    return !valorNormalizado || VALORES_SEM_DADO_NORMALIZADOS.has(valorNormalizado);
+}
+
+export function getClienteMapaKey(cliente: ClienteMapaLike | null | undefined) {
+    const nomeNormalizado = normalizarNomeCliente(cliente?.nome ?? "");
+    return nomeNormalizado || null;
+}
+
+export function certificadoClienteParaClienteMapa(
+    cliente: ClienteMapaLike | null | undefined,
+    fallbackId: number
+): ICliente | null {
+    const nome = cliente?.nome?.trim();
+
+    if (!nome) return null;
+
+    const idNumerico = Number(cliente?.id);
+    const clienteMapa: ICliente = {
+        id: Number.isFinite(idNumerico) ? idNumerico : fallbackId,
+        nome,
+    };
+
+    if (typeof cliente?.imagem === "string") {
+        clienteMapa.imagem = cliente.imagem;
+    }
+
+    if (typeof cliente?.createdAt === "string") {
+        clienteMapa.createdAt = cliente.createdAt;
+    }
+
+    if (typeof cliente?.updatedAt === "string") {
+        clienteMapa.updatedAt = cliente.updatedAt;
+    }
+
+    return clienteMapa;
+}
+
+function criarDistribuicaoFallback(certificado: CertificadoComDistribuicoes): CertificadoSafLike | null {
+    const temDadosDeDistribuicao =
+        Boolean(certificado.saf) ||
+        Boolean(certificado.comunidade) ||
+        Boolean(certificado.proprietario) ||
+        Boolean(certificado.tco2Compensadas) ||
+        Boolean(certificado.arvores) ||
+        Boolean(certificado.areaM2);
+
+    if (!temDadosDeDistribuicao) return null;
+
+    return {
+        saf: certificado.saf,
+        tco2Compensadas: certificado.tco2Compensadas,
+        arvores: certificado.arvores,
+        areaM2: certificado.areaM2,
+        comunidade: certificado.comunidade,
+        proprietario: certificado.proprietario,
+    };
+}
+
 export function extrairSafsDoCertificado(certificado: ICertificado): CertificadoSafLike[] {
     const certificadoComDistribuicoes = certificado as CertificadoComDistribuicoes;
 
-    if (Array.isArray(certificadoComDistribuicoes.safs)) {
+    if (Array.isArray(certificadoComDistribuicoes.safs) && certificadoComDistribuicoes.safs.length > 0) {
         return certificadoComDistribuicoes.safs;
     }
 
-    if (Array.isArray(certificadoComDistribuicoes.certificadoSafs)) {
+    if (
+        Array.isArray(certificadoComDistribuicoes.certificadoSafs) &&
+        certificadoComDistribuicoes.certificadoSafs.length > 0
+    ) {
         return certificadoComDistribuicoes.certificadoSafs;
     }
 
     // Fallback temporário para respostas híbridas/legadas da API enquanto todos os
     // endpoints passam a retornar as distribuições do certificado por SAF.
-    if (certificadoComDistribuicoes.saf) {
-        return [
-            {
-                saf: certificadoComDistribuicoes.saf,
-                tco2Compensadas: certificado.tco2Compensadas,
-                arvores: certificado.arvores,
-                areaM2: certificado.areaM2,
-                comunidade: certificadoComDistribuicoes.comunidade,
-                proprietario: certificadoComDistribuicoes.proprietario,
-            },
-        ];
-    }
+    const fallback = criarDistribuicaoFallback(certificadoComDistribuicoes);
+    if (fallback) return [fallback];
 
     return [];
 }
@@ -96,6 +168,7 @@ export function getSafLongitude(saf: CertificadoSafLike["saf"]): number | null {
 export function certificadoSafParaSafMapa(certificadoSaf: CertificadoSafLike): ISAF | null {
     const saf = certificadoSaf.saf;
     if (!saf) return null;
+    if (isValorSemDado(saf.identificacao)) return null;
 
     const latitude = getSafLatitude(saf);
     const longitude = getSafLongitude(saf);

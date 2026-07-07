@@ -18,6 +18,7 @@ import { getErrorMessage } from "../../../utils/errors";
 interface FormPlantioProps {
     certificado: ICertificado;
     onVerificacaoFinalizada?: (ok: boolean) => void;
+    onPularCertificado?: () => void;
 }
 
 type UUID = string;
@@ -56,7 +57,7 @@ const finalizar = (
     onVerificacaoFinalizada?.(ok);
 };
 
-export default function FormPlantio({ certificado, onVerificacaoFinalizada }: FormPlantioProps) {
+export default function FormPlantio({ certificado, onVerificacaoFinalizada, onPularCertificado }: FormPlantioProps) {
     const [dados] = useState<ICertificado>(() => ({
         ...certificado,
         codigo: normalizar(certificado.codigo),
@@ -272,6 +273,7 @@ export default function FormPlantio({ certificado, onVerificacaoFinalizada }: Fo
                         errorCertificado={erroCertificado}
                         certificadoCriado={certificadoCriado}
                         onResetErro={resetErroCertificado}
+                        onPularCertificado={onPularCertificado}
                     />
 
                     {processandoCertificado && (

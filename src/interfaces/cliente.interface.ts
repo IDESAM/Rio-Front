@@ -1,8 +1,6 @@
 export interface ICliente {
   id: number;
   nome: string;
-  email?: string;
-  telefone?: string;
   imagem?: string;
   createdAt?: string;
   updatedAt?: string;
