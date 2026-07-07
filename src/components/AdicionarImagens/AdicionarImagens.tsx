@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 
 interface Props {
-    onSubmit: (href: string) => void;
+    onSubmit: (href: string) => void | Promise<void>;
 }
 
 export default function AdicionarImagens({ onSubmit }: Props) {
     const [add, setAdd] = useState(false);
+    const [salvando, setSalvando] = useState(false);
     const [link, setLink] = useState("");
     const [imagemValida, setImagemValida] = useState(false);
     const [previewTipo, setPreviewTipo] = useState<"drive" | "direto" | null>(null);
@@ -35,18 +36,26 @@ export default function AdicionarImagens({ onSubmit }: Props) {
         }
     }, [link]);
 
-    const handleSalvar = () => {
-        onSubmit(link);
+    const handleSalvar = async () => {
+        setSalvando(true);
+
+        try {
+            await onSubmit(link.trim());
+            setLink("");
+            setAdd(false);
+        } finally {
+            setSalvando(false);
+        }
     };
 
     return (
-        <div className="mt-4 p-4 border rounded shadow-md text-left">
+        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm">
             {!add && (
                 <button
                     onClick={() => setAdd(true)}
-                    className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+                    className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white transition hover:bg-emerald-700"
                 >
-                    + Adicionar imagem
+                    + Adicionar imagem/logo
                 </button>
             )}
 
@@ -55,7 +64,7 @@ export default function AdicionarImagens({ onSubmit }: Props) {
                     <input
                         type="text"
                         placeholder="Insira o link da imagem (Drive ou direto)"
-                        className="border p-2 rounded"
+                        className="rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-400"
                         value={link}
                         onChange={(e) => setLink(e.target.value)}
                     />
@@ -67,7 +76,7 @@ export default function AdicionarImagens({ onSubmit }: Props) {
                             width="320"
                             height="240"
                             allow="autoplay"
-                            className="rounded border"
+                            className="rounded-xl border border-slate-200 shadow-sm"
                         ></iframe>
                     )}
 
@@ -75,21 +84,21 @@ export default function AdicionarImagens({ onSubmit }: Props) {
                         <img
                             src={urlPreview}
                             alt="Pré-visualização"
-                            className="max-w-xs max-h-64 border rounded"
+                            className="max-h-64 max-w-xs rounded-xl border border-slate-200 object-contain shadow-sm"
                             onLoad={() => setImagemValida(true)}
                             onError={() => setImagemValida(false)}
                         />
                     )}
 
                     <button
-                        disabled={!imagemValida}
+                        disabled={!imagemValida || salvando}
                         onClick={handleSalvar}
-                        className={`px-4 py-2 rounded text-white ${imagemValida
-                                ? "bg-green-500 hover:bg-green-600"
-                                : "bg-gray-400 cursor-not-allowed"
+                        className={`rounded-lg px-4 py-2 font-semibold text-white transition ${imagemValida && !salvando
+                                ? "bg-emerald-600 hover:bg-emerald-700"
+                                : "cursor-not-allowed bg-slate-400"
                             }`}
                     >
-                        Salvar
+                        {salvando ? "Salvando..." : "Salvar"}
                     </button>
                 </div>
             )}

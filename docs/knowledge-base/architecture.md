@@ -63,8 +63,8 @@ Evidencias:
 
 ## Fluxo principal: mapa publico
 
-1. `Mapa` carrega certificados via `useCertificados`.
-2. Certificados sao filtrados por codigo ou cliente.
+1. `Mapa` carrega certificados via `useCertificados` e clientes via `useClientes`.
+2. Certificados sao enriquecidos com dados atuais de cliente, incluindo `imagem`, e depois filtrados por codigo ou cliente.
 3. `extrairSafsDoCertificado` aceita formatos atuais (`safs`, `certificadoSafs`) e formato legado (`saf` direto).
 4. `certificadoSafParaSafMapa` converte distribuicoes para marcadores de mapa, ignorando coordenadas ausentes ou zeradas.
 5. `MapaSAFs` renderiza Leaflet/OpenStreetMap e dispara callback ao clicar em SAF.
@@ -74,6 +74,7 @@ Evidencias:
 
 - `src/pages/Mapa.tsx`
 - `src/hooks/certificados/useCertificados.ts`
+- `src/hooks/clientes/useClientes.ts`
 - `src/utils/certificadoSaf.ts`
 - `src/components/MapaSAFs/MapaSAFs.tsx`
 - `src/components/InfoSafMapa/InfoSafMapa.tsx`

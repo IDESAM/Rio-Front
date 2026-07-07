@@ -8,6 +8,7 @@ import type { IImagemSaf } from "../../interfaces/SAF.interface";
 import { normalizarNomeCliente } from "../../utils/funcoes";
 import {
     calcularTotaisCertificadoSafs,
+    certificadoClienteParaClienteMapa,
     extrairSafsDoCertificado,
     normalizarCodigoCertificado,
     toImagemSafArray,
@@ -70,8 +71,10 @@ export default function SectionDetalhesCliente({ filtro, certificados }: Props) 
 
     const clienteComImagem: ICliente | null = useMemo(() => {
         const clientesDoCertificado = certificadosSelecionados
-            .map((certificado) => certificado.cliente)
-            .filter((cliente): cliente is ICliente => Boolean(cliente?.id && cliente.nome));
+            .map((certificado, index) =>
+                certificadoClienteParaClienteMapa(certificado.cliente, -(index + 1))
+            )
+            .filter((cliente): cliente is ICliente => Boolean(cliente));
 
         if (clientesDoCertificado.length === 0) return null;
 

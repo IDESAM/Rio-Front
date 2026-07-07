@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ICliente } from "../../interfaces/cliente.interface";
 import type { ICertificado } from "../../interfaces/certificado.interface";
-import { normalizarNomeCliente } from "../../utils/funcoes";
+import { getClienteMapaKey } from "../../utils/certificadoSaf";
 import CardCliente from "../Cards/CardCliente/CardCliente";
 import styles from "./SectionClientes.module.scss";
 
@@ -29,22 +29,24 @@ export default function SectionClientes({ clientes, certificados, selecionaClien
     const certificadosPorCliente = new Map<string, ICertificado[]>();
 
     for (const cliente of clientes) {
-        const nomeNorm = normalizarNomeCliente(cliente.nome);
-        if (!nomeParaGrupo.has(nomeNorm)) nomeParaGrupo.set(nomeNorm, []);
-        nomeParaGrupo.get(nomeNorm)!.push(cliente);
+        const key = getClienteMapaKey(cliente);
+        if (!key) continue;
+
+        if (!nomeParaGrupo.has(key)) nomeParaGrupo.set(key, []);
+        nomeParaGrupo.get(key)!.push(cliente);
     }
 
     for (const certificado of certificados) {
-        if (!certificado.cliente?.id) continue;
-        const clienteId = String(certificado.cliente.id);
-        if (!certificadosPorCliente.has(clienteId)) certificadosPorCliente.set(clienteId, []);
-        certificadosPorCliente.get(clienteId)!.push(certificado);
+        const key = getClienteMapaKey(certificado.cliente);
+        if (!key) continue;
+
+        if (!certificadosPorCliente.has(key)) certificadosPorCliente.set(key, []);
+        certificadosPorCliente.get(key)!.push(certificado);
     }
 
     const clientesFiltrados: ClienteComAno[] = Array.from(nomeParaGrupo.values()).map((grupo) => {
-        const certificadosDoGrupo = grupo.flatMap(
-            (cliente) => certificadosPorCliente.get(String(cliente.id)) ?? []
-        );
+        const key = getClienteMapaKey(grupo[0]);
+        const certificadosDoGrupo = key ? certificadosPorCliente.get(key) ?? [] : [];
         const certificadoRecente = certificadoMaisRecente(certificadosDoGrupo);
         const comImagem = grupo.find((cliente) => !!cliente.imagem);
         const escolhido = comImagem || grupo[0];

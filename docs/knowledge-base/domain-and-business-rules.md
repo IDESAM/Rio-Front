@@ -105,6 +105,9 @@ Evidencias:
 - O mapa publico e montado a partir de certificados.
 - Certificados podem conter distribuicoes em `safs`, `certificadoSafs` ou formato legado com `saf` direto.
 - SAFs sem coordenada valida, ou com latitude/longitude zero, nao viram marcadores.
+- Valores sentinela de ausencia de dado, como `SEM SAF`, `SEM COMUNIDADE`, `SEM PROPRIETARIO`, `SEM PRODUTOR` e `SEM RESPONSAVEL`, sao tratados como ausencia de relacao e nao devem remover o cliente da lista publica; `SEM SAF` nao gera marcador no mapa.
+- Clientes da lista publica sao agrupados por nome normalizado vindo dos certificados e podem ser exibidos mesmo quando `cliente.id` nao vier na resposta.
+- A imagem exibida para cliente no mapa deve priorizar o cadastro atual de `/clientes`, quando houver correspondencia por `id` ou nome normalizado, para refletir atualizacoes de logo feitas na tela de clientes.
 - Totais somam arvores, tCO2 e area; area do certificado/SAF e convertida de m2 para hectares em `calcularTotaisCertificadoSafs`.
 - Imagens podem chegar como string legada ou objeto com `url`; o adapter converte para array de imagens.
 
@@ -112,6 +115,7 @@ Evidencias:
 
 - `src/pages/Mapa.tsx`
 - `src/utils/certificadoSaf.ts`
+- `src/components/SectionClientes/SectionClientes.tsx`
 - `src/components/MapaSAFs/MapaSAFs.tsx`
 - `src/components/SomaDeDados/SomaDeDados.tsx`
 - `src/components/SectionDetalhesCliente/SectionDetalhesCliente.tsx`
